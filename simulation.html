@@ -34,9 +34,28 @@
     </style>
 </head>
 <body class="bg-gray-900 text-gray-200 antialiased">
+    <!-- Welcome Modal -->
+    <div id="welcome-modal" class="fixed inset-0 bg-gray-900 bg-opacity-80 flex items-center justify-center z-50">
+        <div class="bg-gray-800 text-white p-8 rounded-lg shadow-lg max-w-2xl w-full border border-gray-700">
+            <h2 class="text-3xl font-bold mb-4">Welcome to Agentic Ascent</h2>
+            <p class="text-gray-300 mb-6">
+                You are the leader of a new enterprise-wide initiative to build an Agentic AI platform. Your goal is to reach a <strong>100% Launch Readiness</strong> within the given <strong>24 months</strong> and <strong>$10,000,000 budget</strong>.
+            </p>
+            <p class="text-gray-300 mb-6">
+                Along the way, you will face strategic decisions. Each choice will impact your budget, timeline, and the maturity of your AI capabilities. After the launch, you will face a series of events where the consequences of your decisions will be revealed.
+            </p>
+            <p class="text-gray-300 mb-6">
+                Your success will be measured by your final budget, user adoption, and the number of incidents you encounter.
+            </p>
+            <div class="text-center">
+                <button id="start-button" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">Start Simulation</button>
+            </div>
+        </div>
+    </div>
+
     <div id="toast-container" class="fixed top-5 right-5 z-50"></div>
 
-    <div id="game-container" class="min-h-screen flex flex-col items-center p-4 md:p-8">
+    <div id="game-container" class="hidden min-h-screen flex flex-col items-center p-4 md:p-8">
         <header class="w-full max-w-7xl mx-auto text-center mb-6">
             <h1 class="text-4xl md:text-5xl font-bold text-white tracking-tight">Agentic Ascent</h1>
             <p class="text-gray-400 mt-2 text-lg">Your Journey to Enterprise Agentic AI</p>
@@ -475,7 +494,11 @@
         }
 
         // --- INITIALIZE GAME ---
-        window.onload = initGame;
+        document.getElementById('start-button').addEventListener('click', () => {
+            document.getElementById('welcome-modal').style.display = 'none';
+            document.getElementById('game-container').style.display = 'flex';
+            initGame();
+        });
 
     </script>
 </body>
