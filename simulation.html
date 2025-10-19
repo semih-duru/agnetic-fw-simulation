@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agentic Ascent Simulation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .capability-bar-fill {
+            transition: width 0.5s ease-in-out;
+        }
+        .toast {
+            animation: fade-in-out 5s forwards;
+        }
+        @keyframes fade-in-out {
+            0% { opacity: 0; transform: translateY(20px); }
+            10% { opacity: 1; transform: translateY(0); }
+            90% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-20px); }
+        }
+        .scenario-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .scenario-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 antialiased">
+    <div id="toast-container" class="fixed top-5 right-5 z-50"></div>
+
+    <div id="game-container" class="min-h-screen flex flex-col items-center p-4 md:p-8">
+        <header class="w-full max-w-7xl mx-auto text-center mb-6">
+            <h1 class="text-4xl md:text-5xl font-bold text-white tracking-tight">Agentic Ascent</h1>
+            <p class="text-gray-400 mt-2 text-lg">Your Journey to Enterprise Agentic AI</p>
+        </header>
+
+        <!-- Resource Bar -->
+        <div id="resource-bar" class="w-full max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 sticky top-4 bg-gray-900/80 backdrop-blur-sm p-4 rounded-lg z-10 border border-gray-700">
+            <div class="bg-gray-800 p-4 rounded-lg shadow-lg text-center">
+                <p class="text-sm font-semibold text-green-400">Budget</p>
+                <p id="budget" class="text-2xl font-bold text-white"></p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg shadow-lg text-center">
+                <p class="text-sm font-semibold text-cyan-400">Time to Launch</p>
+                <p id="time" class="text-2xl font-bold text-white"></p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg shadow-lg text-center">
+                <p class="text-sm font-semibold text-yellow-400">Team Size</p>
+                <p id="team" class="text-2xl font-bold text-white"></p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg shadow-lg text-center">
+                <p class="text-sm font-semibold text-purple-400">Launch Readiness</p>
+                <p id="readiness" class="text-2xl font-bold text-white"></p>
+            </div>
+        </div>
+
+        <main id="main-content" class="w-full max-w-7xl mx-auto flex flex-col lg:flex-row gap-6">
+            <!-- Capabilities -->
+            <div class="lg:w-1/3 w-full bg-gray-800/50 p-6 rounded-xl border border-gray-700">
+                <h2 class="text-2xl font-bold mb-6 text-white border-b border-gray-600 pb-3">Capability Maturity</h2>
+                <div id="capabilities-grid" class="space-y-5"></div>
+            </div>
+
+            <!-- Main Scenario/Event Area -->
+            <div id="scenario-area" class="lg:w-2/3 w-full bg-gray-800/50 p-6 rounded-xl border border-gray-700 min-h-[500px]">
+                <!-- Scenarios will be injected here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Final Report Screen -->
+    <div id="final-report" class="hidden min-h-screen flex-col items-center justify-center p-4 md:p-8 bg-gray-900">
+         <div class="w-full max-w-4xl mx-auto bg-gray-800 rounded-xl shadow-2xl p-8 border border-gray-700">
+            <h1 id="report-title" class="text-4xl font-bold text-center mb-2"></h1>
+            <p id="report-subtitle" class="text-lg text-gray-400 text-center mb-8"></p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 text-center">
+                <div class="bg-gray-700 p-4 rounded-lg">
+                    <p class="text-sm font-semibold text-green-400">Final Budget</p>
+                    <p id="final-budget" class="text-3xl font-bold"></p>
+                </div>
+                <div class="bg-gray-700 p-4 rounded-lg">
+                    <p class="text-sm font-semibold text-blue-400">Final Adoption</p>
+                    <p id="final-adoption" class="text-3xl font-bold"></p>
+                </div>
+                 <div class="bg-gray-700 p-4 rounded-lg">
+                    <p class="text-sm font-semibold text-red-400">Incidents</p>
+                    <p id="final-incidents" class="text-3xl font-bold"></p>
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold mb-4 text-white">Final Capability Maturity</h2>
+                <div id="final-capabilities-grid" class="space-y-4"></div>
+            </div>
+
+            <div class="bg-gray-900/50 p-6 rounded-lg">
+                <h2 class="text-2xl font-bold mb-4 text-white">Analysis & Prescriptive Guidance</h2>
+                <div id="guidance-content" class="text-gray-300 space-y-4"></div>
+            </div>
+
+             <div class="text-center mt-8">
+                <button onclick="initGame()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --- DATA ---
+        const scenarios = [
+            // Agent Building
+            { id: 'AB1', capability: 'Agent Building', title: 'Framework Standardization', situation: 'Your development teams are eager to start building, but find the number of agentic frameworks (ADK, Genkit, CES) confusing. A clear path forward is needed for long-term maintainability.', choices: [ { text: 'Invest', description: 'Establish a Center of Excellence (C4E) and standardize on the ADK with training.', cost: { budget: 500000, time: 3, team: 4 }, benefit: { maturity: { cap: 'Agent Building', val: 1 }, readiness: 10 } }, { text: 'Rush', description: 'Let each team pick their own framework to move fast. Deal with interoperability later.', cost: { budget: 50000, time: 1, team: 0 }, benefit: { readiness: 5 } } ] },
+            { id: 'AB2', capability: 'Agent Building', title: 'Model Fine-Tuning', situation: "The business wants a specialized agent for financial analysis that can understand your company's unique terminology. General-purpose models are struggling with accuracy.", choices: [ { text: 'Invest', description: 'Allocate a team and resources for model fine-tuning using Vertex AI.', cost: { budget: 400000, time: 2, team: 2 }, benefit: { maturity: { cap: 'Agent Building', val: 1 }, readiness: 10 } }, { text: 'Rush', description: 'Fine-tuning is too slow. We\'ll try to solve it with complex prompt engineering.', cost: { budget: 20000, time: 1, team: 0 }, benefit: { readiness: 5 } } ] },
+            { id: 'AB3', capability: 'Agent Building', title: 'Prompt Engineering & Management', situation: 'Prompts are inconsistent across teams, leading to unpredictable agent behavior and making updates a nightmare.', choices: [ { text: 'Invest', description: 'Implement a centralized Vertex Prompt Manager and enforce prompt templates.', cost: { budget: 200000, time: 2, team: 0 }, benefit: { maturity: { cap: 'Agent Building', val: 1 }, readiness: 5, secondaryMaturity: {cap: 'AgentOps', val: 1} } }, { text: 'Ignore', description: 'Let teams manage prompts in their own text files. It\'s faster.', cost: { budget: 0, time: 1, team: 0 }, benefit: { readiness: 2 } } ] },
+            // AgentOps
+            { id: 'AO1', capability: 'AgentOps', title: 'CI/CD & Agent Registry', situation: "As agents multiply, manual deployments are slow and error-prone. There's no central place to track existing agents, their versions, or what they do.", choices: [ { text: 'Invest', description: 'Implement a full AgentOps pipeline using Cloud Build and AgentSpace as a central registry.', cost: { budget: 600000, time: 3, team: 3 }, benefit: { maturity: { cap: 'AgentOps', val: 1 }, readiness: 10 } }, { text: 'Ignore', description: 'Teams can continue with their own deployment scripts. A registry is just bureaucracy.', cost: { budget: 0, time: 1, team: 0 }, benefit: { readiness: 5 } } ] },
+            { id: 'AO2', capability: 'AgentOps', title: 'Cost-Efficient Design', situation: "Finance projects massive costs from LLM token consumption. The architecture team proposes a 'Model Right-Sizing' strategy with a routing agent to use cheaper models for simple queries.", choices: [ { text: 'Invest', description: 'Build the tiered agentic workflow and routing agent.', cost: { budget: 350000, time: 2, team: 2 }, benefit: { maturity: { cap: 'AgentOps', val: 1 }, readiness: 5 } }, { text: 'Ignore', description: 'Too complex. We\'ll use the most powerful model for everything to guarantee quality and absorb the cost.', cost: { budget: 0, time: 1, team: 0 }, benefit: { readiness: 5 } } ] },
+            { id: 'AO3', capability: 'AgentOps', title: 'Observability & Monitoring', situation: "When an agent fails, it takes days to debug why. There's no unified view of logs, traces, and metrics.", choices: [ { text: 'Invest', description: 'Implement the Cloud Operations Suite for end-to-end observability.', cost: { budget: 450000, time: 2, team: 0 }, benefit: { maturity: { cap: 'AgentOps', val: 1 }, readiness: 5, secondaryMaturity: { cap: 'Security for Agents', val: 1 } } }, { text: 'Ignore', description: 'Rely on basic console logs. We can\'t afford a fancy monitoring platform.', cost: { budget: 0, time: 1, team: 0 }, benefit: { readiness: 2 } } ] },
+            // Data Platforms
+            { id: 'DP1', capability: 'Data Platforms for Agents', title: 'Data Ingestion Strategy', situation: "Agents need real-time inventory data, but the current system is a daily batch dump. The data can be up to 24 hours old.", choices: [ { text: 'Invest', description: 'Build a real-time data streaming pipeline using Pub/Sub and Dataflow.', cost: { budget: 800000, time: 4, team: 0 }, benefit: { maturity: { cap: 'Data Platforms for Agents', val: 1 }, readiness: 10 } }, { text: 'Ignore', description: 'A streaming architecture is too expensive and will delay launch. Day-old data is "good enough".', cost: { budget: 0, time: 1, team: 0 }, benefit: { readiness: 5 } } ] },
+            { id: 'DP2', capability: 'Data Platforms for Agents', title: 'Unified Data Governance', situation: "Your agents need to access data from dozens of siloed systems. Without a unified governance framework, agents can't discover or trust the data.", choices: [ { text: 'Invest', description: 'Implement Dataplex as a unified data fabric for cataloging and quality checks.', cost: { budget: 550000, time: 3, team: 0 }, benefit: { maturity: { cap: 'Data Platforms for Agents', val: 1 }, readiness: 5, secondaryMaturity: { cap: 'Security for Agents', val: 1} } }, { text: 'Ignore', description: 'We don\'t have time for a massive governance project. We\'ll build point-to-point integrations.', cost: { budget: 50000, time: 1, team: 0 }, benefit: { readiness: 5 } } ] },
+            { id: 'DP3', capability: 'Data Platforms for Agents', title: 'RAG Performance', situation: "The RAG system is slow and returns irrelevant documents, causing agents to hallucinate. The current vector search is a basic database extension.", choices: [ { text: 'Invest', description: 'Upgrade to a specialized, managed service like Vertex AI Search for high-quality semantic retrieval.', cost: { budget: 300000, time: 2, team: 0 }, benefit: { maturity: { cap: 'Data Platforms for Agents', val: 1 }, readiness: 5 } }, { text: 'Ignore', description: 'The current solution works most of the time. We\'ll try to fix it with better data cleansing.', cost: { budget: 25000, time: 1, team: 0 }, benefit: { readiness: 2 } } ] },
+            // Security
+            { id: 'SEC1', capability: 'Security for Agents', title: 'Data Exfiltration Prevention', situation: "Security is concerned that an agent could be tricked by a malicious prompt into leaking sensitive customer data to an external endpoint.", choices: [ { text: 'Invest', description: 'Create a robust security perimeter using VPC Service Controls around all data and AI services.', cost: { budget: 400000, time: 2, team: 0 }, benefit: { maturity: { cap: 'Security for Agents', val: 1 }, readiness: 5 } }, { text: 'Ignore', description: 'A well-written prompt should be enough. We\'ll accept this low-probability risk.', cost: { budget: 0, time: 1, team: 0 }, benefit: { readiness: 5 } } ] },
+            { id: 'SEC2', capability: 'Security for Agents', title: 'PII Guardrails', situation: "Agents will process large volumes of unstructured text from customer emails, risking improper handling of PII.", choices: [ { text: 'Invest', description: 'Integrate the Cloud DLP API to automatically detect and redact sensitive data.', cost: { budget: 250000, time: 1, team: 0 }, benefit: { maturity: { cap: 'Security for Agents', val: 1 }, readiness: 5 } }, { text: 'Ignore', description: 'Too expensive. Our developers can write some regex to find obvious PII.', cost: { budget: 10000, time: 1, team: 0 }, benefit: { readiness: 2 } } ] },
+            { id: 'SEC3', capability: 'Security for Agents', title: 'Agent Identity & Access', situation: 'Agents are running with overly broad permissions under a single service account, creating a massive blast radius if one is compromised.', choices: [ { text: 'Invest', description: 'Enforce the principle of least privilege. Mandate dedicated, fine-grained Service Accounts for each agent.', cost: { budget: 200000, time: 2, team: 0 }, benefit: { maturity: { cap: 'Security for Agents', val: 1 }, readiness: 5, secondaryMaturity: { cap: 'Governance for Agents', val: 1 } } }, { text: 'Ignore', description: 'Managing hundreds of service accounts is too complex. We trust our code.', cost: { budget: 0, time: 1, team: 0 }, benefit: { readiness: 2 } } ] },
+            // Governance
+            { id: 'GOV1', capability: 'Governance for Agents', title: 'Bounded Autonomy & Dynamic Oversight', situation: "The Governance lead is raising alarms about the 'Net New' risks of autonomy and wants a 'Dynamic Oversight' system with 'kill-switches' and an 'Overseer Agent'.", choices: [ { text: 'Invest', description: 'Build the Dynamic Oversight platform. This is a critical safety control.', cost: { budget: 750000, time: 4, team: 0 }, benefit: { maturity: { cap: 'Governance for Agents', val: 1 }, readiness: 5, secondaryMaturity: { cap: 'AgentOps', val: 1 } } }, { text: 'Skip', description: 'This sounds like science fiction. Our traditional logging is sufficient. Mark as low priority.', cost: { budget: 0, time: 1, team: 0 }, benefit: { readiness: 5 } } ] },
+            { id: 'GOV2', capability: 'Governance for Agents', title: 'Agent Transparency', situation: "To ensure accountability, the governance team proposes that every agent must produce an 'Agent Mission Card' and a real-time 'Agent Transparency Log' with its rationale.", choices: [ { text: 'Invest', description: 'Mandate and build the framework for these auditable governance artifacts.', cost: { budget: 300000, time: 2, team: 0 }, benefit: { maturity: { cap: 'Governance for Agents', val: 1 }, readiness: 5 } }, { text: 'Ignore', description: 'Excessive documentation. The code and normal logs are enough. Don\'t slow down developers.', cost: { budget: 0, time: 1, team: 0 }, benefit: { readiness: 5 } } ] },
+            { id: 'GOV3', capability: 'Governance for Agents', title: 'Third-Party Agent Risk', situation: 'A business unit wants to buy a powerful third-party agent from "AgentsRUs" and give it deep access to internal CRM and ERP systems.', choices: [ { text: 'Invest', description: 'Institute a mandatory Third-Party Agent Vetting Framework, requiring security reviews and contractual liability clauses.', cost: { budget: 100000, time: 2, team: 0 }, benefit: { maturity: { cap: 'Governance for Agents', val: 1 }, readiness: 2, secondaryMaturity: {cap: 'Security for Agents', val: 1} } }, { text: 'Approve', description: 'Approve it quickly to unlock business value. We can trust our vendors.', cost: { budget: 0, time: 1, team: 0 }, benefit: { readiness: 5 } } ] },
+            // Stakeholder Interventions
+            { id: 'STK1', capability: 'Stakeholder Intervention', title: 'Emergency Funding Request', situation: "Finance has flagged your project's burn rate. Without a significant capital injection, the project will be terminated.", trigger: (gs) => gs.budget < 2000000, choices: [ { text: 'Present Turnaround Plan', description: 'Spend time to prepare a detailed presentation for the board to secure more funding.', cost: { budget: 0, time: 2, team: 0 }, benefit: { budget: 3000000 } }, { text: 'Accept Downsizing', description: 'Reduce team size to lower costs and receive a smaller, immediate budget increase.', cost: { budget: 0, time: 0, team: 5 }, benefit: { budget: 1000000 } } ] },
+            { id: 'STK2', capability: 'Stakeholder Intervention', title: 'Timeline Extension Plea', situation: "You're behind schedule. The launch date is approaching, but the platform isn't ready. You must manage stakeholder expectations.", trigger: (gs) => gs.time < 6 && gs.launchReadiness < 80, choices: [ { text: 'Request Formal Extension', description: 'Negotiate with stakeholders for a later deadline.', cost: { budget: 100000, time: 0, team: 0 }, benefit: { time: 6 } }, { text: 'Enter "Crunch Mode"', description: 'Push the team to work overtime for a quick readiness boost, at a high cost.', cost: { budget: 1000000, time: 0, team: 0 }, benefit: { readiness: 15 } } ] }
+        ];
+
+        const events = [
+            // Corresponds to AB1
+            { id: 'E_AB1', title: 'Zero-Day Vulnerability', outcomes: [ { condition: (maturity) => maturity['Agent Building'] <= 2, text: 'Disaster! With no standardization, patching takes 3 weeks. Critical systems were exposed.', impact: { budget: -1500000 }, incident: true }, { condition: (maturity) => maturity['Agent Building'] > 2, text: 'Crisis averted. Your C4E coordinates the patch via CI/CD in 6 hours.', impact: { adoption: 5 }, incident: false } ] },
+            // Corresponds to AB2
+            { id: 'E_AB2', title: 'Market Fluctuation', outcomes: [ { condition: (maturity) => maturity['Agent Building'] <= 2, text: 'The agent hallucinates a wildly inaccurate report, leading to a major financial loss.', impact: { budget: -3000000 }, incident: true }, { condition: (maturity) => maturity['Agent Building'] > 2, text: 'The fine-tuned model provides a nuanced, accurate analysis, averting financial loss.', impact: { adoption: 10 }, incident: false } ] },
+            // Corresponds to AO1
+            { id: 'E_AO1', title: 'Urgent Rollback Required', outcomes: [ { condition: (maturity) => maturity['AgentOps'] <= 2, text: 'Chaos. It takes 12 hours to perform the manual rollback, causing a major outage and data loss.', impact: { budget: -1200000 }, incident: true }, { condition: (maturity) => maturity['AgentOps'] > 2, text: 'The AgentOps team uses the central registry to trigger an automated rollback in 15 minutes.', impact: { adoption: 5 }, incident: false } ] },
+             // Corresponds to AO2
+            { id: 'E_AO2', title: 'Quarterly Cloud Bill Arrives', outcomes: [ { condition: (maturity) => maturity['AgentOps'] <= 2, text: 'A 300% cost overrun from using the most powerful model for everything forces project budget cuts.', impact: { budget: -2500000 }, incident: true }, { condition: (maturity) => maturity['AgentOps'] > 2, text: 'The model routing strategy saved millions. The CFO is thrilled and increases your budget.', impact: { adoption: 5 }, incident: false } ] },
+            // Corresponds to DP1
+            { id: 'E_DP1', title: 'Black Friday Sales Event', outcomes: [ { condition: (maturity) => maturity['Data Platforms for Agents'] <= 2, text: 'The agent, on 24-hour-old data, tells thousands of customers items are in stock when they are not. A PR nightmare ensues.', impact: { budget: -1800000 }, incident: true }, { condition: (maturity) => maturity['Data Platforms for Agents'] > 2, text: 'The agent has real-time inventory access, leading to record-breaking sales and happy customers.', impact: { adoption: 15 }, incident: false } ] },
+            // Corresponds to DP2
+            { id: 'E_DP2', title: 'New Agent Request', outcomes: [ { condition: (maturity) => maturity['Data Platforms for Agents'] <= 2, text: 'The project is blocked. The dev team can\'t find the data, and what they do find is untrusted.', impact: { budget: -250000 }, incident: true }, { condition: (maturity) => maturity['Data Platforms for Agents'] > 2, text: 'The dev team uses the Dataplex catalog to quickly build a prototype. Business value delivered fast.', impact: { adoption: 10 }, incident: false } ] },
+            // Corresponds to SEC1
+            { id: 'E_SEC1', title: 'Prompt Injection Attack', outcomes: [ { condition: (maturity) => maturity['Security for Agents'] <= 2, text: 'The attack succeeds. Unrestricted by network controls, the agent exfiltrates thousands of sensitive records.', impact: { budget: -5000000 }, incident: true }, { condition: (maturity) => maturity['Security for Agents'] > 2, text: 'The agent attempts the attack, but the VPC Service Controls perimeter blocks the request. Data breach prevented.', impact: { adoption: 10 }, incident: false } ] },
+             // Corresponds to SEC2
+            { id: 'E_SEC2', title: 'Internal Audit', outcomes: [ { condition: (maturity) => maturity['Security for Agents'] <= 2, text: 'Audit finds unredacted PII in logs. The platform is declared non-compliant and shut down.', impact: { budget: -1000000 }, incident: true }, { condition: (maturity) => maturity['Security for Agents'] > 2, text: 'Audit confirms all PII was redacted by the DLP API. The platform passes with flying colors.', impact: { adoption: 5 }, incident: false } ] },
+            // Corresponds to GOV1
+            { id: 'E_GOV1', title: 'Agent-to-Agent Infinite Loop', outcomes: [ { condition: (maturity) => maturity['Governance for Agents'] <= 2, text: 'By the time passive logs show an alert, the agent has spammed the supplier API, incurring massive costs.', impact: { budget: -2000000 }, incident: true }, { condition: (maturity) => maturity['Governance for Agents'] > 2, text: 'Your \'Overseer Agent\' detects the loop in seconds and the kill-switch activates. Blast radius contained.', impact: { adoption: 10 }, incident: false } ] },
+            // Corresponds to GOV2
+            { id: 'E_GOV2', title: 'Unexplained Agent Action', outcomes: [ { condition: (maturity) => maturity['Governance for Agents'] <= 2, text: 'Your team can\'t explain the action from generic logs. You are fined for your opaque automated system.', impact: { budget: -1500000 }, incident: true }, { condition: (maturity) => maturity['Governance for Agents'] > 2, text: 'The agent\'s \'Transparency Log\' provides a clear, auditable rationale. The regulatory inquiry is satisfied.', impact: { adoption: 5 }, incident: false } ] }
+        ];
+        
+        // --- GAME STATE ---
+        let gameState;
+        const TEAM_MEMBER_MONTHLY_COST = 50000;
+
+        // --- UTILITY FUNCTIONS ---
+        const formatCurrency = (value) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0 }).format(value);
+        const getCapabilityColor = (level) => {
+            if (level <= 1) return 'bg-red-500';
+            if (level === 2) return 'bg-yellow-500';
+            if (level === 3) return 'bg-green-500';
+            if (level === 4) return 'bg-blue-500';
+            return 'bg-purple-500';
+        };
+
+        function showToast(message, isGood) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast p-4 rounded-lg shadow-lg text-white text-sm mb-2 ${isGood ? 'bg-green-600' : 'bg-red-600'}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 5000);
+        }
+        
+        // --- RENDER FUNCTIONS ---
+        function renderUI() {
+            document.getElementById('budget').textContent = formatCurrency(gameState.budget);
+            document.getElementById('time').textContent = `${gameState.time} Months`;
+            document.getElementById('team').textContent = gameState.team;
+            document.getElementById('readiness').textContent = `${gameState.launchReadiness}%`;
+            
+            const capabilitiesGrid = document.getElementById('capabilities-grid');
+            capabilitiesGrid.innerHTML = '';
+            for (const cap in gameState.capabilities) {
+                const level = gameState.capabilities[cap];
+                capabilitiesGrid.innerHTML += `
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <p class="font-medium text-sm text-gray-300">${cap}</p>
+                            <p class="font-bold text-sm text-white">Lvl ${level}</p>
+                        </div>
+                        <div class="w-full bg-gray-700 rounded-full h-2.5">
+                            <div class="${getCapabilityColor(level)} h-2.5 rounded-full capability-bar-fill" style="width: ${Math.min(100, level * 20)}%"></div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function displayChoices() {
+            const scenarioArea = document.getElementById('scenario-area');
+            
+            let choiceScenarios = [];
+            
+            // Check for triggered stakeholder interventions
+            const interventionScenarios = gameState.scenarios.filter(s => s.trigger && !s.triggered && s.trigger(gameState));
+            choiceScenarios.push(...interventionScenarios);
+
+            const availableScenarios = gameState.scenarios.filter(s => !s.triggered && !s.trigger);
+            
+            if (availableScenarios.length === 0 && choiceScenarios.length === 0) {
+                 scenarioArea.innerHTML = `
+                    <div class="text-center p-8 flex flex-col items-center justify-center h-full">
+                        <h3 class="text-2xl font-bold text-white">No new strategic decisions available.</h3>
+                        <p class="text-gray-400 mt-2">Your teams continue their work, consuming time and budget as you push for launch readiness.</p>
+                         <button onclick="handleChoice({ scenario: {id: 'placeholder'}, choice: { text: 'Continue', cost: { budget: 0, time: 1, team: 0 }, benefit: { readiness: 2 } } })" class="mt-6 bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition-colors">Continue Project (1 Month)</button>
+                    </div>`;
+                return;
+            }
+
+            // Fill remaining slots with random scenarios
+            const randomScenarios = availableScenarios.sort(() => 0.5 - Math.random());
+            choiceScenarios.push(...randomScenarios.slice(0, 3 - choiceScenarios.length));
+
+
+            let scenariosHTML = choiceScenarios.map(scenario => {
+                let choicesHTML = scenario.choices.map(choice => {
+                    const payload = {
+                        scenario: { id: scenario.id, title: scenario.title, capability: scenario.capability },
+                        choice: choice
+                    };
+                    return `
+                        <button onclick='handleChoice(${JSON.stringify(payload)})' class="w-full text-left bg-gray-600 hover:bg-blue-800/50 border border-gray-500 hover:border-blue-500 p-3 rounded-lg transition-all duration-200 mt-2">
+                            <p class="font-semibold text-white">${choice.text}: <span class="font-normal text-gray-300">${choice.description}</span></p>
+                             <div class="text-xs mt-2 text-gray-400">
+                                <span>Cost: ${formatCurrency(choice.cost.budget)} | ${choice.cost.time} Months | ${choice.cost.team} Team</span>
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+
+                const cardColor = scenario.capability === 'Stakeholder Intervention' ? 'border-yellow-500' : 'border-gray-700';
+                const titleColor = scenario.capability === 'Stakeholder Intervention' ? 'text-yellow-400' : 'text-blue-400';
+
+                return `
+                    <div class="scenario-card bg-gray-800/70 p-4 rounded-lg ${cardColor}">
+                        <p class="text-sm font-semibold ${titleColor}">${scenario.capability}</p>
+                        <h3 class="text-xl font-bold mt-1 text-white">${scenario.title}</h3>
+                        <p class="mt-2 text-gray-300 text-sm leading-relaxed">${scenario.situation}</p>
+                        <div class="mt-4">
+                            ${choicesHTML}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            scenarioArea.innerHTML = `
+                <div>
+                    <h2 class="text-2xl font-bold text-center mb-4 text-white">Choose Your Next Action</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-1 gap-4">
+                        ${scenariosHTML}
+                    </div>
+                </div>
+            `;
+        }
+        
+        // --- GAME LOGIC ---
+        function initGame() {
+            gameState = {
+                budget: 10000000,
+                time: 24,
+                team: 20,
+                launchReadiness: 0,
+                adoption: 0,
+                incidents: 0,
+                capabilities: {
+                    'Agent Building': 1,
+                    'AgentOps': 1,
+                    'Data Platforms for Agents': 1,
+                    'Security for Agents': 1,
+                    'Governance for Agents': 1
+                },
+                phase: 1, // 1: Build, 2: Post-Launch
+                scenarios: scenarios.map(s => ({ ...s, triggered: false })),
+                guidanceLog: []
+            };
+            document.getElementById('game-container').style.display = 'flex';
+            document.getElementById('final-report').style.display = 'none';
+            
+            updateGame();
+        }
+
+        function handleChoice(payload) {
+            const { scenario, choice } = payload;
+            
+            const currentScenario = gameState.scenarios.find(s => s.id === scenario.id);
+            if (currentScenario) {
+                currentScenario.triggered = true;
+            }
+            
+            // Calculate and apply burn rate if time passes
+            if (choice.cost.time > 0) {
+                const burnRate = gameState.team * TEAM_MEMBER_MONTHLY_COST * choice.cost.time;
+                gameState.budget -= burnRate;
+            }
+            
+
+            // Apply direct costs and benefits
+            gameState.budget -= choice.cost.budget || 0;
+            gameState.time -= choice.cost.time || 0;
+            gameState.team -= choice.cost.team || 0;
+
+             if (choice.benefit) {
+                if (choice.benefit.budget) gameState.budget += choice.benefit.budget;
+                if (choice.benefit.time) gameState.time += choice.benefit.time;
+                if (choice.benefit.team) gameState.team += choice.benefit.team;
+                if (choice.benefit.readiness) gameState.launchReadiness += choice.benefit.readiness;
+
+                 if (choice.benefit.maturity) {
+                    gameState.capabilities[choice.benefit.maturity.cap] += choice.benefit.maturity.val;
+                }
+                 if (choice.benefit.secondaryMaturity) {
+                    gameState.capabilities[choice.benefit.secondaryMaturity.cap] += choice.benefit.secondaryMaturity.val;
+                     showToast(`Synergy Bonus! Your decision also improved ${choice.benefit.secondaryMaturity.cap} maturity.`, true);
+                }
+            }
+            gameState.launchReadiness = Math.min(100, gameState.launchReadiness);
+
+            if (scenario.id !== 'placeholder') {
+                 gameState.guidanceLog.push({
+                    scenarioTitle: scenario.title,
+                    decision: choice.text,
+                    capability: scenario.capability,
+                    maturity: gameState.capabilities[scenario.capability] || null
+                });
+            }
+
+            updateGame();
+        }
+        
+        function updateGame() {
+            if (gameState.phase === 1) {
+                if (gameState.budget <= 0) {
+                    endGame('budget');
+                    return;
+                }
+                if (gameState.time <= 0 && gameState.launchReadiness < 100) {
+                    endGame('time');
+                    return;
+                }
+                if (gameState.launchReadiness >= 100) {
+                    runPostProductionPhase();
+                    return;
+                }
+
+                displayChoices();
+            }
+            
+            renderUI();
+        }
+
+        function runPostProductionPhase() {
+            gameState.phase = 2;
+            let eventLogHTML = `<div class="text-center p-8 flex flex-col items-center justify-center h-full">
+                                    <h3 class="text-3xl font-bold text-green-400">Platform Launched!</h3>
+                                    <p class="text-gray-300 mt-2">Entering post-production monitoring phase...</p>
+                                    <div class="mt-6 text-left w-full space-y-4">`;
+
+            events.forEach(event => {
+                const outcome = event.outcomes.find(o => o.condition(gameState.capabilities));
+
+                if (outcome) {
+                    if (outcome.impact.budget) gameState.budget += outcome.impact.budget;
+                    if (outcome.impact.adoption) gameState.adoption += outcome.impact.adoption;
+                    if (outcome.incident) {
+                        gameState.incidents++;
+                        
+                        const originalScenario = scenarios.find(s => `E_${s.id}` === event.id);
+                        if (originalScenario) {
+                             const logEntry = gameState.guidanceLog.find(l => l.scenarioTitle === originalScenario.title);
+                            if (logEntry) {
+                                logEntry.incidentText = `Your decision to <strong>'${logEntry.decision}'</strong> for <em>'${originalScenario.title}'</em> left your ${originalScenario.capability} maturity at Lvl ${logEntry.maturity}, directly leading to the <strong>'${event.title}'</strong> incident and a loss of ${formatCurrency(Math.abs(outcome.impact.budget || 0))}.`;
+                            }
+                        }
+                    }
+                    
+                    const outcomeColor = outcome.incident ? 'border-red-500' : 'border-green-500';
+                    eventLogHTML += `<div class="bg-gray-700/50 p-3 rounded-lg border-l-4 ${outcomeColor}">
+                                        <p class="font-semibold text-white">${event.title}</p>
+                                        <p class="text-sm text-gray-300">${outcome.text}</p>
+                                     </div>`;
+                    showToast(outcome.text, !outcome.incident);
+                }
+            });
+
+             eventLogHTML += `</div><button onclick="endGame('complete')" class="mt-8 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg">View Final Report</button></div>`;
+             document.getElementById('scenario-area').innerHTML = eventLogHTML;
+        }
+
+        function endGame(reason) {
+            const reportTitle = document.getElementById('report-title');
+            const reportSubtitle = document.getElementById('report-subtitle');
+
+            switch(reason) {
+                case 'budget':
+                    reportTitle.textContent = 'Project Terminated';
+                    reportSubtitle.textContent = 'You ran out of budget before the platform could be launched.';
+                    reportTitle.className = "text-4xl font-bold text-center mb-2 text-red-500";
+                    break;
+                case 'time':
+                    reportTitle.textContent = 'Deadline Missed';
+                    reportSubtitle.textContent = 'You ran out of time before reaching launch readiness.';
+                    reportTitle.className = "text-4xl font-bold text-center mb-2 text-red-500";
+                    break;
+                case 'complete':
+                    reportTitle.textContent = 'Simulation Complete';
+                    reportSubtitle.textContent = 'The first year of operations has concluded. Here is your performance analysis.';
+                     reportTitle.className = "text-4xl font-bold text-center mb-2 text-green-400";
+                    break;
+            }
+
+            document.getElementById('final-budget').textContent = formatCurrency(gameState.budget);
+            document.getElementById('final-adoption').textContent = `${gameState.adoption}%`;
+            document.getElementById('final-incidents').textContent = gameState.incidents;
+
+            const finalCapsGrid = document.getElementById('final-capabilities-grid');
+            finalCapsGrid.innerHTML = '';
+             for (const cap in gameState.capabilities) {
+                const level = gameState.capabilities[cap];
+                finalCapsGrid.innerHTML += `
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <p class="font-medium text-sm text-gray-300">${cap}</p>
+                            <p class="font-bold text-sm text-white">Final Level: ${level}</p>
+                        </div>
+                        <div class="w-full bg-gray-600 rounded-full h-4">
+                            <div class="${getCapabilityColor(level)} h-4 rounded-full" style="width: ${Math.min(100, level * 20)}%"></div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const guidanceContent = document.getElementById('guidance-content');
+            guidanceContent.innerHTML = '';
+            const incidentLogs = gameState.guidanceLog.filter(log => log.incidentText);
+            if (incidentLogs.length > 0) {
+                 incidentLogs.forEach(log => {
+                    guidanceContent.innerHTML += `<p class="p-4 bg-red-900/50 rounded-lg border border-red-700">${log.incidentText}</p>`;
+                 });
+            } else if (reason === 'complete') {
+                guidanceContent.innerHTML = `<p class="p-4 bg-green-900/50 rounded-lg border border-green-700">Congratulations! Your strategic investments in capability maturity paid off. You navigated the post-production phase without any major incidents, building a reliable and trusted Agentic AI platform.</p>`;
+            } else {
+                 guidanceContent.innerHTML = `<p class="p-4 bg-yellow-900/50 rounded-lg border border-yellow-700">The project was terminated before launch. Review your decisions to see how different choices might have led to a better outcome.</p>`;
+            }
+
+
+            document.getElementById('game-container').style.display = 'none';
+            document.getElementById('final-report').style.display = 'flex';
+        }
+
+        // --- INITIALIZE GAME ---
+        window.onload = initGame;
+
+    </script>
+</body>
+</html>
+
